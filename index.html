@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Poker – Dead Man's Hand</title>
+<style>
+:root{
+  --holz:#3b2417; --holz-hell:#5a3a22; --holz-dunkel:#2a1a10;
+  --messing:#b8873f; --messing-hell:#e0b96a; --kerze:#ffb45c;
+  --leder:#6b3a24; --leder-hell:#8a4c2e; --staub:#d9c7a3;
+  --text:#f4e6cd; --dunkel:#1c110a;
+}
+/* Holzdielen als Grundfläche */
+body{background:
+  repeating-linear-gradient(90deg,#3b2417 0px,#3b2417 118px,#2c1a10 118px,#2c1a10 124px),
+  linear-gradient(180deg,#4a2d1b,#1c110a 78%)}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 50% 30%,transparent 35%,#000000aa 100%)}
+header,.tisch,#quitbar{position:relative;z-index:1}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--text);
+  min-height:100vh}
+header{display:flex;justify-content:center;padding:10px}
+.tisch{max-width:1500px;margin:auto;padding:0 12px 40px;display:grid;
+  grid-template-columns:230px 1fr 230px;gap:14px;align-items:start}
+.spalte{display:flex;flex-direction:column;gap:12px}
+@media(max-width:1100px){.tisch{grid-template-columns:1fr}.spalte{flex-direction:row;flex-wrap:wrap}}
+/* Rundleiste */
+.leiste{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(180deg,#4a2d1b,#2a1a10);border:2px solid var(--messing);
+  border-radius:6px;overflow:hidden;margin-bottom:14px;box-shadow:inset 0 0 22px #00000099}
+.leiste div{padding:10px 14px;border-right:2px dashed #b8873f55;text-align:center}
+.leiste div:last-child{border-right:0}
+.leiste small{display:block;font-size:10px;letter-spacing:3px;color:var(--messing-hell);opacity:.85;font-family:'Courier New',monospace}
+.leiste b{font-size:23px;color:var(--kerze);font-family:'Courier New',monospace;text-shadow:0 0 10px #ffb45c88}
+/* Frage */
+.fragebox{position:relative;background:linear-gradient(180deg,#5a3a22,#38210f);border:3px solid var(--messing);
+  border-radius:4px;padding:26px 60px;text-align:center;font-size:27px;font-weight:700;margin-bottom:16px;
+  box-shadow:inset 0 0 30px #00000099, 0 6px 0 #1a0f07, 0 0 0 1px #b8873f44}
+.fragebox::before,.fragebox::after{content:'';position:absolute;top:12px;width:11px;height:11px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#d8cbb0,#6b5b3e 70%);box-shadow:0 1px 2px #000000aa}
+.fragebox::before{left:14px}.fragebox::after{right:14px}
+.fragebox .sym{position:absolute;font-size:26px;opacity:.75;top:50%;transform:translateY(-50%)}
+.fragebox .sym.l{left:14px}.fragebox .sym.r{right:14px}
+.trenner{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-family:system-ui,sans-serif;
+  font-size:12px;letter-spacing:3px;color:var(--gold)}
+.trenner::before,.trenner::after{content:'';flex:1;height:1px;background:#b8873f66}
+.stufe{display:flex;align-items:center;gap:14px;border-radius:5px;padding:12px 18px;margin-bottom:10px;
+  border:2px solid #b8873f88;font-family:system-ui,sans-serif;min-height:56px;box-shadow:inset 0 0 18px #00000077,0 3px 0 #1a0f07}
+.stufe.h1{background:linear-gradient(90deg,#5e2a17,#8a4c2e)}
+.stufe.h2{background:linear-gradient(90deg,#3a2a16,#5e4a22)}
+.stufe.loes{background:linear-gradient(90deg,#6b2a10,#a8561f)}
+.stufe .titel{font-size:11px;letter-spacing:2px;color:var(--messing-hell);min-width:118px;font-family:'Courier New',monospace}
+.stufe .inhalt{flex:1;font-size:17px;text-align:center}
+.stufe .form{font-size:20px;color:var(--kerze);opacity:.9}
+.stufe.zu .inhalt{opacity:.45;letter-spacing:4px}
+/* Aktion in der Mitte */
+.aktion{background:linear-gradient(180deg,#4a2d1b,#2a1a10);border:3px solid var(--messing);border-radius:5px;padding:18px;margin:14px 0;
+  text-align:center;min-height:96px;display:flex;flex-direction:column;justify-content:center;gap:8px;
+  box-shadow:inset 0 0 26px #00000099,0 4px 0 #1a0f07}
+.aktion .name{font-family:'Courier New',monospace;font-size:12px;letter-spacing:3px;color:var(--messing-hell)}
+.gross{font-size:52px;font-weight:800;color:var(--kerze);letter-spacing:2px;text-shadow:0 0 18px #ffb45c66}
+.tbalken{height:10px;background:#170e07;border-radius:2px;overflow:hidden;margin-top:6px;border:1px solid #b8873f66}
+.tbalken i{display:block;height:100%;background:linear-gradient(90deg,#b8873f,#ffb45c);transition:width 1s linear}
+/* Kacheln */
+.tile{background:linear-gradient(180deg,#4a2d1b,#26160d);border:3px solid #b8873f99;border-radius:6px;padding:10px;position:relative;
+  box-shadow:inset 0 0 20px #00000088,0 4px 0 #1a0f07}
+.tile.cur{border-color:var(--kerze);box-shadow:0 0 24px #ffb45caa,inset 0 0 20px #00000088}
+.tile.fold{filter:grayscale(1) brightness(.6)}
+.tile.out{opacity:.35}
+.tile .oben{display:flex;justify-content:space-between;font-family:'Courier New',monospace;font-size:12px;
+  color:var(--messing-hell);margin-bottom:6px}
+.tile .fig{font-size:46px;text-align:center}
+.tile .schild{margin:6px auto 4px;text-align:center;background:#2a1a10;border:1px solid #b8873f77;
+  border-radius:3px;padding:4px 6px;font-weight:700;font-family:'Courier New',monospace;letter-spacing:1px}
+.tile .chips{text-align:center;font-family:'Courier New',monospace;font-size:14px;color:var(--kerze)}
+.chip{display:inline-block;background:#170e07;border:1px dashed #b8873f88;border-radius:3px;
+  padding:3px 8px;font-size:12px;font-family:'Courier New',monospace;margin:2px}
+.chip.gold{background:var(--kerze);color:#2a1a10;border:1px solid var(--messing);font-weight:800}
+button{font-family:'Courier New',monospace;background:linear-gradient(180deg,#5a3a22,#38210f);color:var(--text);border:2px solid var(--messing);
+  border-radius:4px;padding:8px 14px;font-size:15px;font-weight:700;cursor:pointer;margin:3px;letter-spacing:1px;
+  box-shadow:0 3px 0 #1a0f07}
+button:hover{background:linear-gradient(180deg,#6b4527,#45290f)}button:disabled{opacity:.35;cursor:default}
+button.gold{background:linear-gradient(180deg,#e0b96a,#b8873f);color:#2a1a10;border-color:#e0b96a}
+button.rot{background:linear-gradient(180deg,#8a4c2e,#5e2a17)}
+button.s{padding:3px 9px;font-size:12px;border:1px solid #b8873f88;box-shadow:none}
+input,textarea{font-family:'Courier New',monospace;background:#170e07;color:var(--text);border:2px solid var(--messing);
+  border-radius:4px;padding:9px;font-size:15px}
+textarea{width:100%;height:120px;margin:8px 0}
+.panel{background:linear-gradient(180deg,#4a2d1b,#2a1a10);border:2px solid var(--messing);border-radius:5px;padding:16px;margin:14px 0;
+  box-shadow:inset 0 0 24px #00000088}
+.hinweis{font-family:system-ui,sans-serif;font-size:13px;opacity:.75}
+.log{font-family:'Courier New',monospace;color:var(--kerze);font-weight:700;margin:10px 0;letter-spacing:.5px}
+/* ---- Screens ---- */
+.screen1{position:relative;min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;overflow:hidden}
+.screen1 button{font-size:19px;padding:13px 32px;animation:knopfpuls 3s ease-in-out infinite}
+@keyframes knopfpuls{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+/* linker Rand: Bartender */
+/* rechter Rand: Spieler */
+/* Mitte */
+/* Randspalte ohne Kasten */
+.randspalte{width:100%;text-align:center}
+.randspalte .wer{font-family:'Courier New',monospace;font-size:11px;letter-spacing:3px;color:#e0b96a;margin-bottom:12px}
+.randspalte{width:100%;text-align:center}
+.randspalte .wer{font-family:'Courier New',monospace;font-size:11px;letter-spacing:3px;color:#e0b96a;margin-bottom:14px}
+.bartender .figur{font-size:150px;line-height:1;display:block;animation:bartwippe 5s ease-in-out infinite}
+@keyframes bartwippe{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(-7px) rotate(.8deg)}}
+.bartender .name{margin-top:16px;font-family:'Courier New',monospace;font-size:20px;font-weight:800;letter-spacing:1px;color:#ffb45c}
+.bartender .rede{margin-top:12px;font-family:'Courier New',monospace;font-size:13px;line-height:1.6;color:#e0b96a;opacity:.92}
+.mittescreen{max-width:620px;margin:0 auto;padding:14px 18px;text-align:center}
+.grosstitel{font-family:Georgia,serif;font-size:46px;letter-spacing:4px;margin:6px 0 2px;color:#ffb45c;
+  text-shadow:0 3px 0 #1a0f07,0 0 26px #ffb45c55}
+.untertitel{font-family:'Courier New',monospace;font-size:13px;letter-spacing:3px;color:#e0b96a;opacity:.9;margin-bottom:16px}
+.beitrittskarte{background:linear-gradient(180deg,#f3e3c4,#e0cba6);border:4px solid #7b5228;border-radius:8px;
+  padding:22px 24px;color:#2a1a10;box-shadow:0 8px 0 #1a0f07,0 0 34px #00000088}
+.beitrittskarte input{width:100%;text-align:center;background:#fffaf0;color:#2a1a10;border:2px solid #7b5228;font-size:18px}
+.beitrittskarte .fehlttext{color:#9c3a10}
+.beitrittskarte .breit{width:100%}
+.figwahl{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.figwahl span{padding:0;border:3px solid #d9a441;border-radius:50%;cursor:pointer;background:#2a1a10;
+  overflow:hidden;display:block;aspect-ratio:1/1;transition:transform .15s;
+  box-shadow:0 0 0 2px #6b4a12, 0 0 12px #d9a44155}
+.figwahl span img{width:100%;height:100%;object-fit:cover;display:block}
+.figwahl span.sel{border-color:#ffd977;box-shadow:0 0 0 3px #ffd97799, 0 0 18px #ffd977aa;transform:scale(1.06)}
+.amTisch{margin-top:18px;font-family:'Courier New',monospace}
+.amTisch .wer{font-size:11px;letter-spacing:3px;color:#e0b96a;margin-bottom:10px}
+.lobbyreihe{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.lobbymini{background:#24140caa;border:2px solid #b8873f66;border-radius:6px;padding:8px 12px;
+  display:flex;align-items:center;gap:10px}
+.lobbymini img{width:40px;height:40px;border-radius:50%;border:3px solid #d9a441;box-shadow:0 0 8px #d9a44177}
+.lobbymini span{color:#ffb45c;font-size:15px;font-weight:700}
+.leerhinweis{color:#e0b96a;opacity:.7;font-size:13px}
+.grossbild{width:120px;height:120px;border-radius:50%;border:4px solid #d9a441;display:block;margin:0 auto;
+  box-shadow:0 0 0 2px #6b4a12, 0 0 18px #d9a44166}
+.namezeile{margin-top:10px;font-family:'Courier New',monospace;font-size:19px;font-weight:800;color:#4a2d1b}
+.rede{font-family:'Courier New',monospace;font-size:12px;color:#5a3a22;margin-top:6px}
+.beitreten{max-width:520px;margin:0 auto;background:linear-gradient(180deg,#f3e3c4,#e0cba6);border:4px solid #7b5228;border-radius:6px;padding:20px 22px;color:#2a1a10;box-shadow:0 8px 0 #1a0f07,0 0 30px #00000088}
+.beitreten h2{margin:0 0 6px;font-size:20px;color:#4a2d1b;text-align:center}
+.beitreten .hinweis{color:#5a3a22}
+.beitreten input{background:#fffaf0;color:#2a1a10;border:2px solid #7b5228;width:100%;text-align:center;font-size:17px}
+.beitreten input.fehlt{border-color:#a8561f;box-shadow:0 0 0 3px #a8561f44}
+.hostbild{font-size:88px;text-align:center;line-height:1}
+.namezeile{margin-top:10px;font-family:'Courier New',monospace;font-size:18px;font-weight:800;letter-spacing:1px;color:#ffb45c;text-align:center}
+.grossbild{width:132px;height:132px;border-radius:50%;border:3px solid #b8873f;display:block;margin:0 auto}
+.leerhinweis{color:#e0b96a;opacity:.7;font-size:13px}
+.fehlttext{font-family:'Courier New',monospace;font-size:12px;color:#9c3a10;min-height:17px;margin-top:6px;text-align:center}
+.zurueck{position:fixed;top:14px;left:16px;z-index:6;font-size:13px}
+.zurueck:hover{outline:2px solid #ffb45c;outline-offset:3px}
+.figwahl span.sel{border-color:#ffb45c;box-shadow:0 0 0 3px #ffb45c88;transform:scale(1.05)}
+/* ---- Screen 1: Logo zoomt heran ---- */
+@keyframes logoflug{
+  0%{transform:scale(.45);opacity:0;filter:blur(14px) brightness(.6)}
+  45%{opacity:.75;filter:blur(4px) brightness(.85)}
+  100%{transform:scale(1);opacity:1;filter:blur(0) brightness(1)}
+}
+@keyframes aufploppen{
+  0%{transform:translateY(26px) scale(.9);opacity:0}
+  70%{transform:translateY(-4px) scale(1.02);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+.buehne{position:relative;min-height:74vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden}
+.logoflug{animation:logoflug 2.6s cubic-bezier(.16,.84,.3,1) both;will-change:transform,opacity;text-align:center}
+.logoflug img{width:min(92vw,760px);display:block;margin:0 auto;transform-origin:50% 50%}
+.staubkorn{position:absolute;border-radius:50%;background:#e8d9b8;pointer-events:none}
+@keyframes kornzug{0%{transform:translate(0,0);opacity:0}20%{opacity:.5}100%{transform:translate(9vw,-14vh);opacity:0}}
+.plopp{animation:aufploppen .6s cubic-bezier(.2,1.2,.3,1) both}
+.plopp.spaet{animation-delay:.55s}
+.plopp.spaeter{animation-delay:1.05s}
+/* Logo als Schild an der Wand */
+.logowand{position:relative;text-align:center;margin:6px 0 18px;padding:18px 24px;
+  background:linear-gradient(180deg,#f3e3c4,#e0cba6);border:4px solid #7b5228;border-radius:8px;
+  box-shadow:0 10px 0 #1a0f07,0 0 40px #00000088,inset 0 0 40px #b99a6b55}
+.logowand::before,.logowand::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#e8dcc0,#6b5b3e 70%);box-shadow:0 2px 3px #000000aa}
+.logowand::before{top:10px;left:12px}.logowand::after{top:10px;right:12px}
+.logowand img{width:100%;max-width:520px;display:block;margin:0 auto;mix-blend-mode:multiply}
+.logowand .unter{font-family:'Courier New',monospace;font-size:12px;letter-spacing:4px;color:#5a3a22;margin-top:10px}
+/* Beitrittskarte */
+.karte{background:linear-gradient(180deg,#f3e3c4,#e0cba6);border:4px solid #7b5228;border-radius:6px;
+  padding:22px 24px;max-width:640px;margin:0 auto 18px;color:#2a1a10;
+  box-shadow:0 8px 0 #1a0f07,0 0 34px #00000088;z-index:2;position:relative}
+.karte h2{margin:0 0 14px;font-size:22px;letter-spacing:1px;color:#4a2d1b}
+.karte .hinweis{color:#5a3a22;opacity:.85}
+.karte input{background:#fffaf0;color:#2a1a10;border:2px solid #7b5228}
+.karte input::placeholder{color:#8a7355}
+.karte .figwahl span{padding:0;border:3px solid #7b5228;border-radius:50%;cursor:pointer;background:#170e07;overflow:hidden;display:block;aspect-ratio:1/1}
+.karte .figwahl span.sel{border-color:#ffb45c;box-shadow:0 0 0 3px #ffb45c88;transform:scale(1.05)}
+.karte button{background:linear-gradient(180deg,#6b4527,#45290f);border-color:#b8873f}
+.sitzbank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.sitzbank .platz{display:flex;align-items:center;gap:8px;background:#2a1a10;border:2px solid #b8873f77;
+  border-radius:4px;padding:6px 12px;font-family:'Courier New',monospace;font-size:14px;color:var(--kerze)}
+.figwahl span{padding:0;border:3px solid #7b5228;border-radius:50%;cursor:pointer;background:#170e07;overflow:hidden;display:block;aspect-ratio:1/1}
+.figwahl span.sel{border-color:#ffb45c;box-shadow:0 0 0 3px #ffb45c88;transform:scale(1.05)}
+#quitbar{position:fixed;bottom:12px;right:14px;z-index:5}
+#musik{position:fixed;bottom:12px;left:14px;z-index:5}
+.rechts-rand input{width:100%;text-align:center;background:#170e07;color:#ffb45c;border:2px solid #b8873f;font-size:16px}
+.rechts-rand button{width:100%}
+#musik.an{outline:2px solid #ffb45c;outline-offset:2px}
+#confirm{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+#confirm div{background:linear-gradient(180deg,#4a2d1b,#2a1a10);border:3px solid var(--messing);border-radius:6px;padding:22px;max-width:340px;text-align:center}
+</style></head><body>
+<header id="kopf">
+  <div class="leiste" style="max-width:640px;width:100%">
+    <div><small>SALOON&nbsp;·&nbsp;RUNDE</small><b id="k-runde">–</b></div>
+    <div><small>TOPF</small><b id="k-pot">0</b></div>
+    <div><small>EINSATZ</small><b id="k-bet">0</b></div>
+    <div><small>BLINDS</small><b id="k-blinds">10 / 20</b></div>
+  </div>
+</header>
+<div id="quitbar"><button class="s" onclick="quitt()">Verlassen</button></div>
+<div id="musik"><button class="s" onclick="musikUmschalten()" title="Musik an/aus">Musik aus</button></div>
+<audio id="lied" loop preload="none"></audio>
+<div class="tisch">
+  <div class="spalte" id="links"></div>
+  <div id="mitte">Verbinde…</div>
+  <div class="spalte" id="rechts"></div>
+</div>
+<script>
+let me = localStorage.getItem('wwp_id');
+if (!me) { me = Math.random().toString(36).slice(2); localStorage.setItem('wwp_id', me); }
+let S = null, fragQuit = null, eingabe = '', figWahl = null;
+const LISTE = ['cowgirl','chamaeleon','pony','ace','whiskey','scar','schnauzer','grinser','alien','showdown'];
+let screen = 1;
+
+const act = (type, data = {}) => fetch('/action', { method: 'POST', body: JSON.stringify({ id: me, type, ...data }) });
+new EventSource('/events?id=' + me).onmessage = e => { S = JSON.parse(e.data); render(); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pl = id => S.players.find(p => p.id === id);
+
+// feiner Staub im Raum
+(function staub(){
+  const b = document.createElement('div');
+  b.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden';
+  for (let i = 0; i < 40; i++) {
+    const k = document.createElement('span'); k.className = 'staubkorn';
+    const gr = 1 + Math.random() * 2.5;
+    k.style.width = gr + 'px'; k.style.height = gr + 'px';
+    k.style.left = (Math.random() * 100) + 'vw';
+    k.style.top = (40 + Math.random() * 60) + 'vh';
+    k.style.opacity = 0;
+    k.style.animation = `kornzug ${18 + Math.random() * 20}s linear ${-Math.random() * 26}s infinite`;
+    b.appendChild(k);
+  }
+  document.body.appendChild(b);
+})();
+
+let tick = null;
+function timerStopp() { clearInterval(tick); tick = null; }
+function timerLauf() {
+  timerStopp();
+  if (!S.timerEnd) return;
+  const total = S.timerEnd - S.timerStart;
+  tick = setInterval(() => {
+    const rest = Math.max(0, Math.round((S.timerEnd - Date.now()) / 1000));
+    const z = document.getElementById('zsec'), b = document.getElementById('zbar');
+    if (z) z.textContent = Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0');
+    if (b) b.style.width = Math.max(0, Math.min(100, rest * 1000 / total * 100)) + '%';
+    if (rest <= 0) timerStopp();
+  }, 300);
+}
+
+function render() {
+  const host = S.hostId === me, mine = pl(me);
+  // Wer beigetreten ist oder spielt, landet im Spielbrett
+  if (mine || host) { if (screen !== 3) screen = 3; }
+  else if (S.phase !== 'lobby' && screen === 3) { /* Zuschauer */ }
+  const kopf = document.getElementById('kopf');
+  if (kopf) kopf.style.display = (screen === 3 ? 'flex' : 'none');
+  document.getElementById('k-runde').textContent = S.round || '-';
+  document.getElementById('k-pot').textContent = S.pot || 0;
+  document.getElementById('k-bet').textContent = S.bet || 0;
+  document.getElementById('k-blinds').textContent = S.blinds.small + ' / ' + S.blinds.big;
+  const keep = {}; document.querySelectorAll('input,textarea').forEach(el => { if (el.id) keep[el.id] = el.value; });
+  const focus = document.activeElement && document.activeElement.id;
+
+  let h = '';
+  if (screen === 1) h += screenStart();
+  else if (screen === 2) h += screenBeitritt(host, mine);
+  else { if (S.log) h += `<p class="log">${esc(S.log)}</p>`; h += (S.phase === 'lobby' ? lobby(host, mine) : spiel(host, mine)); }
+  if (host && screen === 3) h += hostPanel();
+  if (fragQuit) h += `<div id="confirm"><div><div style="font-size:18px;font-weight:800;margin-bottom:14px">${esc(fragQuit)}</div><button class="rot" onclick="jaQuit()">Ja, verlassen</button><button onclick="fragQuit=null;render()">Bleiben</button></div></div>`;
+  document.getElementById('mitte').innerHTML = h;
+
+  if (screen === 3) {
+    const live = S.players.filter(p => !p.bot || S.practice);
+    const halb = Math.ceil(live.length / 2);
+    document.getElementById('links').innerHTML = live.slice(0, halb).map(p => tile(p, host)).join('');
+    document.getElementById('rechts').innerHTML = live.slice(halb).map(p => tile(p, host)).join('');
+  } else {
+    document.getElementById('links').innerHTML = '';
+    document.getElementById('rechts').innerHTML = '';
+  }
+  for (const k in keep) { const el = document.getElementById(k); if (el) el.value = keep[k]; }
+  if (focus) { const el = document.getElementById(focus); if (el) el.focus(); }
+  if (S.phase === 'question' && S.timerEnd) timerLauf(); else timerStopp();
+}
+function geheZu(n) { screen = n; render(); window.scrollTo(0, 0); }
+
+function screenStart() {
+  return `<div class="screen1">
+            <div class="logoflug" style="position:relative"><img src="/logo.png" alt="Quiz Poker"></div>
+    <button class="gold plopp spaeter" onclick="geheZu(2)">Saloon betreten</button>
+  </div>`;
+}
+
+function screenBeitritt(host, mine) {
+  const da = S.players.filter(p => !p.bot);
+
+  return `<div class="mittescreen">
+    <button class="zurueck" onclick="geheZu(1)">&#8592; zurück</button>
+
+    <div class="beitrittskarte">
+      <h2 class="grosstitel">QUIZ POKER</h2>
+      <div class="untertitel">Waehle Name und Gesicht</div>
+
+      ${mine ? `<div style="text-align:center;margin-top:14px">
+          <img class="grossbild" src="/${mine.fig}.png" alt="">
+          <div class="namezeile">${esc(mine.name)}</div>
+          <div class="rede">Du sitzt am Tisch.</div></div>`
+      : `<input id="nm" placeholder="Dein Name" maxlength="20"
+           onkeydown="if(event.key==='Enter')versuchBeitritt()" oninput="pruefeBeitritt()">
+         <div class="fehlttext" id="fehlt"></div>
+         <div class="figwahl" id="fw">
+           ${LISTE.map((f,i) => `<span data-i="${i}" class="${f === figWahl ? 'sel' : ''}" onclick="pickFig(${i})"><img src="/${f}.png" alt=""></span>`).join('')}
+         </div>
+         <button class="gold breit" onclick="versuchBeitritt()">Am Tisch Platz nehmen</button>
+         ${S.hostId ? '' : `<button class="breit" onclick="act('host')">Ich bin die Spielleitung</button>`}`}
+    </div>
+
+    <div class="amTisch">
+      <div class="wer">AM TISCH</div>
+      <div class="lobbyreihe">
+        ${da.length
+          ? da.map(p => `<div class="lobbymini"><img src="/${p.fig}.png" alt=""><span>${esc(p.name)}</span></div>`).join('')
+          : `<div class="leerhinweis">Noch niemand da.</div>`}
+      </div>
+    </div>
+
+    ${host ? `<div style="text-align:center;margin-top:16px">
+        <button class="gold" onclick="act('start')" ${S.players.length < 2 ? 'disabled' : ''}>▶ Runde starten (${S.players.length})</button>
+        <button onclick="act('practice')">${S.practice ? 'Uebungsgegner aus' : 'Uebungsgegner an'}</button></div>`
+      : `<div class="rede" style="text-align:center;margin-top:16px">Nur die Spielleitung startet die Runde.</div>`}
+  </div>`;
+}
+
+function pickFig(i) {
+  figWahl = LISTE[i];
+  document.querySelectorAll('#fw span').forEach(sp => sp.classList.toggle('sel', Number(sp.dataset.i) === i));
+  pruefeBeitritt();
+}
+function pruefeBeitritt() {
+  const el = document.getElementById('nm'), f = document.getElementById('fehlt');
+  const n = el ? el.value.trim() : '';
+  if (f) f.textContent = !n ? 'Namen fehlt noch.' : (!figWahl ? 'Gesicht fehlt noch.' : '');
+  if (el) el.classList.toggle('fehlt', !n);
+}
+function versuchBeitritt() {
+  const el = document.getElementById('nm');
+  const n = el ? el.value.trim() : '';
+  if (!n) { const f = document.getElementById('fehlt'); if (f) f.textContent = 'Erst einen Namen eingeben.'; if (el) el.classList.add('fehlt'); return; }
+  if (!figWahl) { const f = document.getElementById('fehlt'); if (f) f.textContent = 'Waehle noch ein Gesicht.'; return; }
+  act('join', { name: n, fig: figWahl });
+}
+
+function spiel(host, mine) {
+  const c = S.cur;
+  let h = '';
+  if (c) {
+    h += `<div class="fragebox"><span class="sym l">✦</span>${esc(c.q)}<span class="sym r">✦</span></div>`;
+    h += `<div class="trenner">★ HINWEISE &amp; ANTWORT ★</div>`;
+    h += stufe('h1', 'HINWEIS 1', c.stage >= 1 ? c.h1 : '', '🔫', c.stage >= 1);
+    h += stufe('h2', 'HINWEIS 2', c.stage >= 2 ? c.h2 : '', '🐎', c.stage >= 2);
+    h += stufe('loes', 'DIE LÖSUNG', (c.stage >= 3 || host) && c.a !== null ? c.a : '', '⭐', c.stage >= 3);
+  }
+  // Aktionsfeld
+  h += '<div class="aktion" id="aktfeld">';
+  if (S.phase === 'question') {
+    const offen = S.players.filter(p => p.chips > 0 && !p.out && p.guess === undefined && !p.bot);
+    h += `<div class="name">LET'S TALK – DEINE SCHÄTZUNG</div><div class="gross" id="zsec">2:00</div><div class="tbalken"><i id="zbar" style="width:100%"></i></div>`;
+    if (mine && mine.guess === undefined && mine.chips > 0 && !mine.out)
+      h += `<div><input id="guess" placeholder="Deine Zahl" onkeydown="if(event.key==='Enter')sendGuess()"> <button class="gold" onclick="sendGuess()">Einloggen</button></div>`;
+    else if (mine && mine.guess !== undefined) h += `<div class="name">Dein Tipp steht fest: <b>${mine.guess}</b></div>`;
+    h += `<div class="name">${offen.length ? 'No guess: ' + offen.map(p => esc(p.name)).join(', ') : 'Alle haben geschätzt.'}</div>`;
+    if (host) h += `<button class="gold" onclick="act('startsetzen')">Setzrunde eröffnen</button>`;
+  } else if (S.phase === 'betting') {
+    const p = P(S.zugId);
+    h += `<div class="name">AM ZUG</div><div class="gross">${esc(S.zug || '')}</div>`;
+    if (p && p.id === me) {
+      const fehlt = Math.max(0, S.bet - p.contributed);
+      h += `<div><button onclick="act('check')">Check</button>
+        <button class="gold" onclick="act('call')">Call (${fehlt})</button>
+        <button onclick="act('raise',{amount:${S.blinds.big}})">Raise +${S.blinds.big}</button>
+        <button class="rot" onclick="act('allin')">All In (${p.chips})</button>
+        <button onclick="act('fold')">Fold</button></div>`;
+    } else h += `<div class="hinweis">Warte, bis du dran bist.</div>`;
+    h += `<div class="name">Topf: ${S.pot} · Einsatz: ${S.bet}</div>`;
+  } else if (S.phase === 'reveal-ready') {
+    h += `<div class="name">SETZRUNDE BEENDET</div><div class="gross">Topf ${S.pot}</div>`;
+    if (host) h += `<button class="gold" onclick="act('show')">${S.cur.stage < 3 ? 'Nächste Stufe aufdecken' : 'Auswerten'}</button>`;
+    else h += `<div class="hinweis">Die Spielleitung deckt gleich auf.</div>`;
+  } else if (S.phase === 'result') {
+    h += `<div class="name">AUSWERTUNG</div><div class="gross">${esc(S.log || '')}</div>`;
+    if (host) h += `<button class="gold" onclick="act('start')">Nächste Runde</button>`;
+  } else if (S.phase === 'end') {
+    h += `<div class="name">DER SALOON SCHLIESST</div><div class="gross">${esc(S.winner || 'Niemand')} gewinnt!</div>`;
+    if (host) h += `<button class="gold" onclick="act('restart')">Neues Spiel</button>`;
+  }
+  h += '</div>';
+  return h;
+}
+function stufe(cls, titel, inhalt, form, offen) {
+  return `<div class="stufe ${cls} ${offen ? '' : 'zu'}"><div class="titel">${titel}</div>
+    <div class="inhalt">${offen ? esc(inhalt) : '••••••••'}</div><div class="form">${form}</div></div>`;
+}
+function sendGuess() { const v = document.getElementById('guess').value.trim(); if (v) act('guess', { text: v }); }
+
+function tile(p, host) {
+  const zug = S.zugId === p.id && S.phase === 'betting';
+  let h = `<div class="tile ${zug ? 'cur' : ''} ${p.folded ? 'fold' : ''} ${p.out || p.chips <= 0 ? 'out' : ''}">
+    <div class="oben"><span>R${S.round || 0} Δ${p.contributed || 0}</span><span>${p.folded ? 'FOLD' : ''}</span></div>
+    <div class="fig">${p.fig}</div>
+    <div class="schild">${esc(p.name)}${p.id === me ? ' (du)' : ''}</div>
+    <div class="chips">💰 ${p.chips}</div>
+    <div style="text-align:center">
+      <span class="chip ${p.guess === undefined ? '' : 'gold'}">${p.guess === undefined ? 'No guess' : (p.id === me || host ? 'Tipp ' + p.guess : 'Tipp ✓')}</span>
+      ${p.contributed ? `<span class="chip">IN ${p.contributed}</span>` : '<span class="chip">IN 0</span>'}
+    </div>`;
+  if (host && S.phase !== 'lobby')
+    h += `<div style="text-align:center"><button class="s" onclick="act('kick',{pid:'${p.id}'})">kicken</button></div>`;
+  return h + '</div>';
+}
+
+function hostPanel() {
+  return `<div class="panel"><b>Fragen-Topf: ${S.poolCount} Fragen übrig</b>
+  <div class="hinweis">Eine Frage pro Zeile: <code>Frage | Zahl | Hint 1 | Hint 2</code></div>
+  <textarea id="qs" placeholder="Wie viele Goldmedaillen gewann Michael Phelps? | 23 | Die Zahl ist zweistellig | Sie ist kleiner als die Tage im Februar"></textarea>
+  <button onclick="addQ()">Fragen hinzufügen</button>
+  <div style="margin-top:10px"><b>Blinds:</b>
+    <button class="s" onclick="act('blinds',{small:${Math.max(1, S.blinds.small - 10)}})">−</button>
+    ${S.blinds.small} / ${S.blinds.big}
+    <button class="s" onclick="act('blinds',{small:${S.blinds.small + 10}})">+</button>
+    <button class="s" onclick="act('blinds',{small:${S.blinds.small * 2}})">verdoppeln</button>
+  </div>
+  <div style="margin-top:10px"><button class="rot" onclick="if(confirm('Alles zurücksetzen?'))act('reset')">Komplett zurücksetzen</button></div></div>`;
+}
+function addQ() { const t = document.getElementById('qs'); act('addq', { text: t.value }); t.value = ''; }
+
+function quitt() { fragQuit = 'Willst du den Saloon wirklich verlassen?'; render(); }
+function jaQuit() { act('quit'); fragQuit = null; localStorage.removeItem('wwp_id'); render(); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (fragQuit) { fragQuit = null; render(); return; }
+  if (screen === 2) geheZu(1);
+  else if (screen === 3 && S && (S.phase === 'lobby') && !pl(me)) geheZu(2);
+});
+/* ---------- Musik ---------- */
+const LIEDER = ['musik/saloon.mp3'];   // hier deine Datei(en) ablegen
+let musikAn = false;
+function musikUmschalten() {
+  const a = document.getElementById('lied'), b = document.querySelector('#musik button');
+  if (!musikAn) {
+    if (!a.src) {
+      const wahl = LIEDER[Math.floor(Math.random() * LIEDER.length)];
+      a.src = wahl;
+    }
+    a.volume = 0.45;
+    a.play().then(() => { musikAn = true; b.textContent = 'Musik an'; b.classList.add('an'); })
+      .catch(() => { b.textContent = 'keine Musikdatei'; });
+  } else {
+    a.pause(); musikAn = false; b.textContent = 'Musik aus'; b.classList.remove('an');
+  }
+}
+
+window.addEventListener('beforeunload', () => navigator.sendBeacon('/action', JSON.stringify({ id: me, type: 'quit' })));
+</script>
+</body></html>
